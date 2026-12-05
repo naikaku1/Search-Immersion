@@ -2021,6 +2021,18 @@ function initSettingsLogic() {
   modal.onclick = (e) => {
     if (e.target === modal) modal.classList.remove('show');
   };
+  /* Esc でも閉じる。入力欄の中で押したときは、まず入力をやめるだけにする */
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !modal.classList.contains('show')) return;
+    /* 上にカードの一覧などが開いているときは、そちらを閉じるのが先 */
+    if (document.querySelector('.overlay-modal.show:not(#settings-modal)')) return;
+    const a = document.activeElement;
+    if (a && modal.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+      a.blur();
+      return;
+    }
+    modal.classList.remove('show');
+  });
 
   const tabs = document.querySelectorAll('.st-tab-btn');
   const sections = document.querySelectorAll('.st-section');

@@ -869,7 +869,10 @@
     };
     document.querySelectorAll('.st-tab-btn').forEach((other) => {
       if (other === btn) return;
-      other.addEventListener('click', () => sec.classList.remove('active'));
+      other.addEventListener('click', () => {
+        sec.classList.remove('active');
+        btn.classList.remove('active');
+      });
     });
     wireSettings();
   }

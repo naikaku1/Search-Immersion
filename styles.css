@@ -1089,12 +1089,23 @@ body:not(.glass-opacity-zero) .glass-card {
   pointer-events: auto;
 }
 
+/* 設定は #immersion-root の中にあるので、窓が 1600x1000 より小さいと
+   applyUiScale() の zoom で一緒に縮む（1280x720 なら 72%）。
+   ホームは縮めて全部を見せたいが、設定は読んで触る画面なので、
+   ここだけ縮みを打ち消して、大きさは窓に対して決める。
+   設定から開くカードの一覧（#si-wg）も、設定より小さく見えないように揃える。 */
+#settings-modal,
+#si-wg {
+  zoom: calc(1 / var(--ui-scale, 1));
+}
+
 .settings-window {
-  width: 750px;
-  height: 550px;
+  width: min(1080px, 94vw);
+  height: min(780px, 90vh);
+  font-size: 15px;
   background: rgba(30, 30, 35, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 16px;
+  border-radius: 20px;
   box-shadow: 0 50px 100px rgba(0, 0, 0, 0.7);
   display: flex;
   overflow: hidden;
@@ -6699,5 +6710,135 @@ body.np-flipping .col {
   #np-wash,
   .lyrics-overlay {
     transition: none;
+  }
+}
+
+/* ---------------------------------------------------------- 設定画面の大きさ
+   入力欄やボタンのクラスはホームのカードや他のダイアログとも共有しているので、
+   大きくするのは設定画面の中だけにする。 */
+.settings-window .st-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  padding: 28px 14px;
+  overflow-y: auto;
+}
+.settings-window .st-tab-btn {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 15px;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.settings-window .st-tab-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.settings-window .st-main {
+  min-width: 0;
+}
+.settings-window .st-header {
+  height: 84px;
+  padding: 0 44px;
+}
+/* 見出しは元のカードの大きな数字と同じ、細く大きい字にする */
+.settings-window .st-title {
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+.settings-window .close-modal-btn {
+  width: 36px;
+  height: 36px;
+}
+.settings-window .st-content-scroll {
+  padding: 32px 44px 48px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.4) transparent;
+}
+/* 横に広がりすぎると、項目名と右端のスイッチが離れて目で追えなくなる */
+.settings-window .st-section {
+  max-width: 760px;
+}
+.settings-window .st-section-sub {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 28px;
+}
+.settings-window .st-group-title {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  margin-top: 32px;
+  margin-bottom: 14px;
+}
+.settings-window .st-section-sub + .st-group-title,
+.settings-window .st-section > .st-group-title:first-child {
+  margin-top: 8px;
+}
+.settings-window .st-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+.settings-window .st-advanced > summary {
+  padding: 10px 4px;
+  font-size: 14px;
+}
+.settings-window .st-row {
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.settings-window .st-input,
+.settings-window .st-select {
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 42px;
+  font-size: 15px;
+}
+.settings-window .st-row:not(.column-layout) .st-select {
+  width: 300px !important;
+}
+.settings-window .st-range {
+  width: 220px;
+}
+.settings-window .st-btn {
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.settings-window .st-btn-small,
+.settings-window .input-with-btn .st-btn-small,
+.settings-window .input-with-btn .st-btn {
+  border-radius: 10px;
+  font-size: 14px;
+  height: 42px;
+}
+.settings-window .st-btn-small {
+  padding: 0 18px;
+}
+.settings-window .st-color {
+  height: 42px !important;
+}
+
+/* 狭い窓では左の一覧を詰めて、右の中身に幅を残す */
+@media (max-width: 1000px) {
+  .settings-window .st-sidebar {
+    width: 188px;
+    padding: 20px 8px;
+  }
+  .settings-window .st-tab-btn {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .settings-window .st-header {
+    padding: 0 28px;
+  }
+  .settings-window .st-content-scroll {
+    padding: 24px 28px 40px;
+  }
+  .settings-window .st-row:not(.column-layout) .st-select {
+    width: 220px !important;
   }
 }
