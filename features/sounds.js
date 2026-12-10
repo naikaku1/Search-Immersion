@@ -30,7 +30,14 @@
     } catch (e) {}
     const vol = {};
     CHANNELS.forEach((c) => (vol[c] = Math.max(0, Math.min(1, Number((v.vol || {})[c]) || 0))));
-    return { vol, master: v.master != null ? Number(v.master) : 0.8, on: !!v.on };
+    /* focus: Focus タイマーが鳴らし始めたときだけ、その前の配合を持つ。
+       ページのメモリではなくここに置くので、開き直したタブや別のタブからでも止められる。 */
+    let focus = null;
+    if (v.focus && typeof v.focus === 'object') {
+      focus = {};
+      CHANNELS.forEach((c) => (focus[c] = Math.max(0, Math.min(1, Number(v.focus[c]) || 0))));
+    }
+    return { vol, master: v.master != null ? Number(v.master) : 0.8, on: !!v.on, focus };
   }
   function saveState() {
     localStorage.setItem('immersion_sounds', JSON.stringify(S.state));
@@ -264,10 +271,23 @@
     applyVolumes(1.2);
     renderAll();
   }
+  /* 開いたときの自動再開の待ち受け。止めたら外す */
+  let resumeWait = null;
+  function disarmResume() {
+    if (!resumeWait) return;
+    document.removeEventListener('click', resumeWait, true);
+    document.removeEventListener('keydown', resumeWait, true);
+    resumeWait = null;
+  }
   function pause() {
-    S.playing = false;
     S.state.on = false;
     saveState();
+    stopHere();
+  }
+  /* このタブの音だけを止める（保存はしない） */
+  function stopHere() {
+    disarmResume();
+    S.playing = false;
     applyVolumes(0.8);
     /* 鳴っていない間は合成を止めて CPU を使わない */
     setTimeout(() => {
@@ -292,7 +312,6 @@
     S.playing ? pause() : play();
   }
 
-  let focusSaved = null;
   window.SI.sounds = {
     play,
     pause,
@@ -306,17 +325,20 @@
       applyVolumes();
       renderAll();
     },
+    /* 自分で鳴らしている環境音には手を出さない。Focus が鳴らした音だけを Focus が止める */
     focusStart() {
-      if (S.playing) return;
-      focusSaved = { ...S.state.vol };
-      if (!CHANNELS.some((c) => S.state.vol[c] > 0)) CHANNELS.forEach((c) => (S.state.vol[c] = PRESETS.focus[c] || 0));
+      if (S.playing && !S.state.focus) return;
+      if (!S.state.focus) {
+        S.state.focus = { ...S.state.vol };
+        if (!CHANNELS.some((c) => S.state.vol[c] > 0)) CHANNELS.forEach((c) => (S.state.vol[c] = PRESETS.focus[c] || 0));
+      }
       play();
     },
     focusStop() {
-      if (focusSaved) {
-        pause();
-        focusSaved = null;
-      }
+      if (!S.state.focus) return;
+      S.state.vol = S.state.focus;
+      S.state.focus = null;
+      pause();
     },
   };
 
@@ -448,21 +470,40 @@
           run: () => window.SI.sounds.preset(p),
         })),
       );
-      /* 前回鳴らしていたなら再開を試みる（ブラウザが自動再生を止めた場合は ▶ で再開） */
+      /* Focus が鳴らした音なのに、Focus がもう集中中でなければ、ここで終わらせる */
+      if (S.state.focus) {
+        let f = {};
+        try {
+          f = JSON.parse(localStorage.getItem('immersion_focus')) || {};
+        } catch (e) {}
+        if (!(f.mode === 'focus' && f.endAt > Date.now())) window.SI.sounds.focusStop();
+      }
+      /* 前回鳴らしていたなら再開を試みる（ブラウザが自動再生を止めた場合は、最初の操作で再開）。
+         最初の操作が「止める」ボタンのこともあるので、その処理が済んでから判断する */
       if (S.state.on) {
         ensureGraph();
         if (S.ctx.state === 'running') play();
         else {
-          S.state.on = false;
-          const resume = () => {
-            document.removeEventListener('pointerdown', resume, true);
-            document.removeEventListener('keydown', resume, true);
-            if (!S.playing) play();
+          resumeWait = () => {
+            disarmResume();
+            setTimeout(() => {
+              if (!S.playing && S.state.on) play();
+            }, 0);
           };
-          document.addEventListener('pointerdown', resume, true);
-          document.addEventListener('keydown', resume, true);
+          document.addEventListener('click', resumeWait, true);
+          document.addEventListener('keydown', resumeWait, true);
         }
       }
+      /* 別のタブで止めたら、このタブも止める。配合の変更も揃える */
+      window.addEventListener('storage', (e) => {
+        if (e.key !== 'immersion_sounds') return;
+        S.state = loadState();
+        if (!S.state.on) {
+          disarmResume();
+          if (S.playing) stopHere();
+        } else applyVolumes(0.3);
+        renderAll();
+      });
     },
   });
 })();

@@ -454,10 +454,11 @@
       if (running && left <= 0) finishPhase();
     };
 
+    /* 鳴らすのは音オンのときだけ。止めるのは音の設定に関係なく（途中で音をオフにしても止まるように） */
     const sound = (on) => {
-      if (!st.withSound || !window.SI.sounds) return;
-      if (on) window.SI.sounds.focusStart();
-      else window.SI.sounds.focusStop();
+      if (!window.SI.sounds) return;
+      if (!on) window.SI.sounds.focusStop();
+      else if (st.withSound) window.SI.sounds.focusStart();
     };
 
     const chime = () => {
@@ -555,6 +556,7 @@
     };
     soundBtn.onclick = () => {
       st.withSound = !st.withSound;
+      if (st.mode === 'focus') sound(st.withSound);
       saveFocus(st);
       render();
     };

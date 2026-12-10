@@ -6,7 +6,7 @@
     "128": "icons/icon128.png"
   },
   "name": "Search Immersion",
-  "version": "28.0.0",
+  "version": "28.0.1",
   "description": "新しいタブを『スマートディスプレイ』に変える拡張機能。検索・Web Clip・環境音・集中タイマー・雨窓テーマ",
   "permissions": [
     "storage",
